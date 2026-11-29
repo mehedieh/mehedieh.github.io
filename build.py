@@ -342,6 +342,25 @@ def project_art(motif: str, fit: str = "slice") -> str:
             parts.append(f'<circle class="art-soft" cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke-width="1.5" opacity="{op}"/>')
         parts.append(f'<rect class="art-fill" x="{cx - 26}" y="{cy - 20}" width="52" height="34" rx="5"/>')
         parts.append(f'<rect class="art-fill" x="{cx - 14}" y="{cy + 18}" width="28" height="5" rx="2"/>')
+    elif motif == "viewfinder":
+        # A camera viewfinder: thirds grid, corner brackets, a low sun with a focus box on it.
+        fx, fy, fw, fh = 110, 46, 380, 300
+        parts.append(f'<rect class="art-soft" x="{fx}" y="{fy}" width="{fw}" height="{fh}" rx="18" fill="none" stroke-width="2"/>')
+        for k in (1, 2):
+            gx = fx + fw * k / 3
+            gy = fy + fh * k / 3
+            parts.append(f'<line class="art-soft" x1="{gx:.1f}" y1="{fy}" x2="{gx:.1f}" y2="{fy + fh}" stroke-width="1.2"/>')
+            parts.append(f'<line class="art-soft" x1="{fx}" y1="{gy:.1f}" x2="{fx + fw}" y2="{gy:.1f}" stroke-width="1.2"/>')
+        parts.append('<circle class="art-fill" cx="338" cy="150" r="44" opacity=".3"/>')
+        parts.append('<path class="art-ink" d="M110 262 C 190 236, 250 250, 300 262 S 420 286, 490 258" fill="none" stroke-width="2.5"/>')
+        parts.append('<rect class="art-ink" x="308" y="120" width="60" height="60" fill="none" stroke-width="2.5"/>')
+        s_ = 26
+        for cx, cy, dx, dy in ((fx + 16, fy + 16, 1, 1), (fx + fw - 16, fy + 16, -1, 1),
+                               (fx + 16, fy + fh - 16, 1, -1), (fx + fw - 16, fy + fh - 16, -1, -1)):
+            parts.append(f'<path class="art-ink" d="M{cx} {cy + dy * s_} L{cx} {cy} L{cx + dx * s_} {cy}" fill="none" stroke-width="3" stroke-linecap="round"/>')
+        parts.append('<line class="art-ink" x1="290" y1="196" x2="310" y2="196" stroke-width="2"/>')
+        parts.append('<line class="art-ink" x1="300" y1="186" x2="300" y2="206" stroke-width="2"/>')
+        parts.append('<circle class="art-fill" cx="300" cy="372" r="15"/>')
     else:  # grid
         for i in range(10):
             for j in range(7):

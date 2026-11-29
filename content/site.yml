@@ -188,6 +188,21 @@ projects:
     status: "In development; no release yet"
     hue: 262
     motif: book
+  - slug: ckmra
+    name: "CKMRA"
+    featured: true
+    detail: true
+    kind: "Android app"
+    category: android
+    summary: "A minimal Android camera with film-look colour: a natural default look, full-resolution 12MP and 50MP stills, manual ISO and shutter, RAW+JPG and a film-roll gallery, all processed on the phone."
+    stack: ["Kotlin", "Camera2", "OpenGL ES", "ExifInterface", "GitHub Actions"]
+    # ← Add the repository link once it is public.
+    repo: ""
+    demo: ""
+    status: "In development; no public release yet"
+    icon: "/img/projects/ckmra.png"
+    hue: 12
+    motif: viewfinder
   - slug: gstu-physics-smart-campus
     name: "GSTU Physics Smart Campus"
     featured: false
