@@ -5,21 +5,21 @@
 
 url: "https://mehedieh.github.io"   # no trailing slash
 lang: en
-title: "Mehedi Ackerman"
+title: "Md. Mehedi Hasan Shanto"
 tagline: "Security, software and physics"
 description: >-
-  Mehedi Ackerman is a physics graduate of Gopalganj Science and Technology
+  Md. Mehedi Hasan Shanto is a physics graduate of Gopalganj Science and Technology
   University (GSTU), Bangladesh, and a cybersecurity analyst who builds
   privacy-respecting software.
 google_site_verification: "vwYCfky0cvDbXOZf8paQPxN_K8ZbjiEkcynzIjf92jY"
 
 author:
-  name: "Mehedi Ackerman"
+  name: "Md. Mehedi Hasan Shanto"
   # Names used elsewhere (GitHub profile, older posts). Used only in structured data.
   also_known_as: ["Mehedi Hasan Shanto", "Mehedi Hasan"]
   location: "Bangladesh"
   photo: "/img/me.jpg"
-  photo_alt: "Portrait of Mehedi Ackerman wearing glasses, against a dusk sky"
+  photo_alt: "Portrait of Md. Mehedi Hasan Shanto wearing glasses, against a dusk sky"
 
 links:
   github: "https://github.com/mehedieh"

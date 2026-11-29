@@ -429,7 +429,7 @@ class Builder:
         self.render("home.html", "/", featured=featured, recent=self.posts[:3], lastmod=latest,
                     title=None, description=self.site["description"])
         self.render("about.html", "/about/", title="About",
-                    description="Background, education and interests of Mehedi Ackerman: physics undergraduate at GSTU, cyber security analyst and software developer.")
+                    description="Background, education and interests of Md. Mehedi Hasan Shanto: physics graduate of GSTU, cyber security analyst and software developer.")
         sec_posts = [p for p in self.posts if p.category == "cybersecurity"]
         self.render("security.html", "/security/", title="Cybersecurity", posts=sec_posts,
                     description="Cybersecurity interests, certifications and security engineering in practice.")
@@ -454,7 +454,7 @@ class Builder:
                         has_math=post.has_math, description=post.description,
                         lastmod=post.updated or post.date, og_type="article", nav="writing")
         self.render("contact.html", "/contact/", title="Contact",
-                    description="How to reach Mehedi Ackerman: email, GitHub and LinkedIn.")
+                    description="How to reach Md. Mehedi Hasan Shanto: email, GitHub and LinkedIn.")
         self.render("offline.html", "/offline/", title="Offline", sitemap=False, noindex=True,
                     description="You're offline.")
         self.render("404.html", "/404.html", title="Page not found", sitemap=False, noindex=True,

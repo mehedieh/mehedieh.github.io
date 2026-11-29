@@ -106,7 +106,7 @@ if __name__ == "__main__":
     mark(192).save(BRAND / "icon-192.png")
     ico = mark(64)
     ico.save(STATIC / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
-    og_card("Mehedi Ackerman", ["Securing systems.", "Building software.", "Exploring the universe."]).save(BRAND / "og.png", optimize=True)
+    og_card("Md. Mehedi Hasan Shanto", ["Securing systems.", "Building software.", "Exploring the universe."]).save(BRAND / "og.png", optimize=True)
     # Maskable icons: full-bleed background, mark inside the 80% safe zone (Android crops to any shape).
     for size in (192, 512):
         bg = Image.new("RGBA", (size, size), INK + (255,))
@@ -128,7 +128,7 @@ if __name__ == "__main__":
 
     manifest = {
         "id": "/",
-        "name": "Mehedi Ackerman",
+        "name": "Md. Mehedi Hasan Shanto",
         "short_name": "Mehedi",
         "description": "Cybersecurity, software development and physics: projects, notes and essays.",
         "lang": "en", "dir": "ltr",

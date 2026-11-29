@@ -1,6 +1,6 @@
 # mehedieh.github.io
 
-Personal site of Mehedi Ackerman: cybersecurity, software development and physics.
+Personal site of Md. Mehedi Hasan Shanto: cybersecurity, software development and physics.
 Live at **https://mehedieh.github.io**.
 
 The site is plain static HTML built by a small Python script (`build.py`). There's no
