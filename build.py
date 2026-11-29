@@ -309,6 +309,20 @@ def project_art(motif: str, fit: str = "slice") -> str:
                 parts.append(f'<rect x="200" y="{y}" width="{w}" height="4" rx="2" fill="#d5d9de"/>')
                 y += 12
             y += 14
+    elif motif == "book":
+        # An open book: text lines on both pages, one passage highlighted, a bookmark ribbon.
+        parts.append('<path class="art-soft" d="M300 92 C 250 70, 170 66, 110 78 L 110 330 C 170 318, 250 322, 300 344 Z" fill="#fff" stroke-width="2"/>')
+        parts.append('<path class="art-soft" d="M300 92 C 350 70, 430 66, 490 78 L 490 330 C 430 318, 350 322, 300 344 Z" fill="#fff" stroke-width="2"/>')
+        parts.append('<line class="art-ink" x1="300" y1="92" x2="300" y2="344" stroke-width="2"/>')
+        for i in range(10):
+            y = 112 + i * 20
+            wl = 150 if i % 4 != 3 else 95
+            parts.append(f'<rect x="130" y="{y}" width="{wl}" height="4" rx="2" fill="#cfd3d9"/>')
+            wr = 150 if i % 5 != 4 else 80
+            if i in (3, 4):
+                parts.append(f'<rect class="art-fill" x="316" y="{y - 5}" width="{wr + 8}" height="14" rx="3" opacity=".28"/>')
+            parts.append(f'<rect x="320" y="{y}" width="{wr}" height="4" rx="2" fill="#cfd3d9"/>')
+        parts.append('<path class="art-fill" d="M440 70 L 462 70 L 462 128 L 451 116 L 440 128 Z"/>')
     elif motif == "network":
         # A host in the middle, the programs' connections fanning out; one flagged peer.
         cx, cy = 300, 205

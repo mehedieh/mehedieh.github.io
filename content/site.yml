@@ -175,6 +175,19 @@ projects:
     demo_label: "Open Typeset"
     hue: 165
     motif: page
+  - slug: paper
+    name: "PAPER"
+    featured: true
+    detail: true
+    kind: "Android app"
+    category: android
+    summary: "An offline PDF and EPUB reader for Android that feels like a printed paperback: a calm monochrome page, highlights and notes, an E-Ink mode and careful Bangla support, with no network permission at all."
+    stack: ["Kotlin", "Jetpack Compose", "Room", "PdfRenderer", "PdfBox-Android"]
+    repo: "https://github.com/mehedieh/PAPER"
+    license: "MIT"
+    status: "In development; no release yet"
+    hue: 262
+    motif: book
   - slug: gstu-physics-smart-campus
     name: "GSTU Physics Smart Campus"
     featured: false
