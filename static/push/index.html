@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <title>GitPocket</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' blob: data: https://avatars.githubusercontent.com; font-src 'self' https://fonts.gstatic.com; connect-src https://api.github.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <script src="/admin/boot.js"></script>
+  <meta name="theme-color" content="#fbfbf9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0c0d10" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="GitPocket">
+  <link rel="manifest" href="/push/manifest.webmanifest">
+  <link rel="icon" href="/img/brand/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/img/brand/apple-touch-icon.png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="/push/push.css">
+  <script src="/push/zip.js" defer></script>
+  <script src="/push/push.js" defer></script>
+</head>
+<body class="locked">
+
+  <!-- Lock screen (shares Writer's encrypted token vault on this device) -->
+  <section class="lock" id="lock">
+    <div class="lock__card">
+      <div class="lock__mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.4"/><circle cx="6" cy="18" r="2.4"/><circle cx="18" cy="9" r="2.4"/><path d="M6 8.4v7.2M18 11.4c0 3-3 3.6-6 4.2-2 .4-3.6 1-4.3 1.6"/></svg>
+      </div>
+      <h1 id="lockTitle">GitPocket</h1>
+      <p class="muted" id="lockIntro">Push files to GitHub from your phone.</p>
+
+      <form id="unlockForm" hidden autocomplete="off">
+        <label class="fld"><span>Password</span>
+          <input id="uPw" type="password" autocomplete="current-password" required></label>
+        <button class="btn btn--primary btn--wide" id="uBtn">Unlock</button>
+      </form>
+
+      <form id="setupForm" hidden autocomplete="off">
+        <label class="fld"><span>GitHub access token</span>
+          <input id="nTok" type="password" placeholder="github_pat_… or ghp_…" autocomplete="off" required></label>
+        <label class="fld"><span>New password for this device <em id="pwStrength"></em></span>
+          <input id="nPw" type="password" autocomplete="new-password" minlength="12" required></label>
+        <label class="fld"><span>Repeat password</span>
+          <input id="nPw2" type="password" autocomplete="new-password" required></label>
+        <button class="btn btn--primary btn--wide" id="nBtn">Secure &amp; connect</button>
+        <details class="help">
+          <summary>How do I get a token?</summary>
+          <ol>
+            <li>Open <a href="https://github.com/settings/tokens/new?scopes=repo,workflow&amp;description=GitPocket" target="_blank" rel="noopener">github.com/settings/tokens/new</a>.</li>
+            <li>Tick <b>repo</b> (and <b>workflow</b> if you'll push files in <code>.github/workflows</code>), pick an expiry, tap <b>Generate token</b>.</li>
+            <li>Copy it and paste it above.</li>
+          </ol>
+          <p>A fine-grained token works too: give it <b>Contents: Read and write</b> and <b>Actions: Read</b> (to watch deploys).</p>
+        </details>
+      </form>
+
+      <p class="lock__msg" id="lockMsg" role="status" aria-live="polite"></p>
+      <button class="link" type="button" id="resetBtn" hidden>Forget the saved token on this device</button>
+      <p class="lock__note muted">The token is encrypted with your password (AES-256) and stays in this browser. Writer at <code>/admin/</code> uses the same password.</p>
+    </div>
+  </section>
+
+  <!-- App -->
+  <header class="bar" id="bar">
+    <button class="bar__btn" id="repoBtn" type="button">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.71 1.71.75.75 0 0 1-1.06 1.06A2.5 2.5 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.71A2.5 2.5 0 0 1 4.5 9h8Z"/></svg>
+      <span><small>Repository</small><b id="repoName">…</b></span>
+    </button>
+    <button class="bar__btn" id="branchBtn" type="button">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 3.25a2.25 2.25 0 1 1 3 2.12V6A2.5 2.5 0 0 1 10 8.5H6a1 1 0 0 0-1 1v1.13a2.25 2.25 0 1 1-1.5 0V5.37a2.25 2.25 0 1 1 1.5 0v1.53A2.48 2.48 0 0 1 6 7h4a1 1 0 0 0 1-1v-.63A2.25 2.25 0 0 1 9.5 3.25Zm-6 0a.75.75 0 1 0 1.5 0 .75.75 0 0 0-1.5 0Zm8.25-.75a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5ZM4.25 12a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Z"/></svg>
+      <span><small>Branch</small><b id="branchName">…</b></span>
+    </button>
+    <button class="bar__me" id="meBtn" type="button" aria-label="Menu"></button>
+  </header>
+  <div class="deploy" id="deploy" hidden></div>
+
+  <main class="main" id="main" tabindex="-1"></main>
+
+  <nav class="tabs" id="tabs" aria-label="Sections">
+    <button type="button" data-tab="upload" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Push</button>
+    <button type="button" data-tab="files">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>Files</button>
+    <button type="button" data-tab="history">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5M12 7v5l3 2"/></svg>History</button>
+  </nav>
+
+  <div class="scrim" id="sheet" hidden></div>
+  <div class="busy" id="busy" hidden><div><span class="spin"></span><span id="busyMsg">Working…</span></div></div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+</body>
+</html>

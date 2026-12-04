@@ -28,7 +28,7 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;           // GitHub API, YouTube, etc.
-  if (url.pathname.startsWith("/admin")) return;             // Writer always talks to the network
+  if (url.pathname.startsWith("/admin") || url.pathname.startsWith("/push")) return;  // Writer and GitPocket always use the network
 
   if (req.mode === "navigate") {
     // Network first, so readers always get the newest version; cache as fallback.

@@ -499,15 +499,18 @@ class Builder:
             assets += sorted("/" + p.relative_to(OUT).as_posix() for p in (OUT / folder).glob("*") if p.suffix in {".woff", ".woff2", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".gif"})
         h = hashlib.sha1()
         for p in sorted(OUT.rglob("*")):
-            if p.is_file() and p.name != "sw.js" and "admin" not in p.parts:
+            if p.is_file() and p.name != "sw.js" and "admin" not in p.parts and "push" not in p.parts:
                 h.update(str(p.relative_to(OUT)).encode()); h.update(p.read_bytes())
         h.update(json.dumps([pages, assets]).encode())
         js = self.env.get_template("sw.js").render(version=h.hexdigest()[:12], pages=pages, assets=assets)
         (OUT / "sw.js").write_text(js, encoding="utf-8")
 
     def version_admin_assets(self) -> None:
-        """Add ?v=<hash> to Writer's CSS/JS so browsers never mix old and new files."""
-        page = OUT / "admin" / "index.html"
+        """Add ?v=<hash> to Writer's and GitPocket's CSS/JS so browsers never mix old and new files."""
+        for app in ("admin", "push"):
+            self._version_assets(OUT / app / "index.html")
+
+    def _version_assets(self, page: Path) -> None:
         if not page.exists():
             return
         html_text = page.read_text(encoding="utf-8")
@@ -517,7 +520,7 @@ class Builder:
             src = STATIC / rel.lstrip("/")
             return f'{m.group(1)}="{rel}?v={self.asset_version(rel.lstrip("/"))}"' if src.exists() else m.group(0)
 
-        html_text = re.sub(r'(src|href)="(/(?:admin|css|katex|js)/[^"?]+\.(?:js|css))"', stamp, html_text)
+        html_text = re.sub(r'(src|href)="(/(?:admin|push|css|katex|js)/[^"?]+\.(?:js|css))"', stamp, html_text)
         page.write_text(html_text, encoding="utf-8")
 
     # Old Jekyll URLs keep working.
@@ -551,7 +554,7 @@ class Builder:
         (OUT / "sitemap.xml").write_text(
             '<?xml version="1.0" encoding="UTF-8"?>\n'
             f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n', encoding="utf-8")
-        (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /admin/\n\nSitemap: {url}/sitemap.xml\n", encoding="utf-8")
+        (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /push/\n\nSitemap: {url}/sitemap.xml\n", encoding="utf-8")
 
         index = [{"t": p.title, "u": p.url, "c": p.category, "d": p.description,
                   "x": p.text[:6000]} for p in self.posts]
