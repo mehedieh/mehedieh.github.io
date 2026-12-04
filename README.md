@@ -58,25 +58,6 @@ served at https://mehedieh.github.io/tools/typeset/. It is copied as-is by the b
 metadata added); to update it, replace that file with a newer export of the app. Its case study is
 `content/projects/typeset.md`.
 
-## GitPocket (`/push/`)
-
-`static/push/` is **GitPocket**, a phone-friendly app for pushing to GitHub without a computer,
-served at https://mehedieh.github.io/push/ (not linked anywhere, `noindex`, disallowed in
-`robots.txt`, not in the sitemap and never cached by the service worker).
-
-- **Push tab:** pick a ZIP and/or files. ZIPs are unpacked in the browser (no library — it uses
-  `DecompressionStream`) and every file is placed automatically: a wrapper folder such as
-  `mehedieh.github.io-master/` is dropped, folders like `posts/` or `img/` are matched to
-  `content/posts/` and `static/img/`, and a file whose name already exists in the repo replaces it.
-  Unchanged files are detected by their git hash and skipped. Everything is pushed as **one commit**,
-  then the Pages build is followed until the site is live. Tap any file to change its path or skip it;
-  "Into a folder" (with optional *Mirror* deletion) puts everything under one folder instead.
-- **Files tab:** browse, edit and commit text files, replace or delete files, upload into a folder.
-- **History tab:** commits with diffs.
-
-It shares Writer's encrypted token vault (`writer:vault`), so the same device password unlocks both.
-Placement logic lives in `static/push/zip.js`; the app in `static/push/push.js`.
-
 ## Installable app (PWA)
 
 The site is a Progressive Web App: `static/site.webmanifest` (name, icons, shortcuts, screenshots)
@@ -156,3 +137,12 @@ so nothing fake ever appears. In particular:
 - `projects` — GSTU Physics Smart Campus needs a summary, stack and repository link.
 
 If you change the name or tagline, run `python scripts/make_brand.py` to regenerate the social card.
+
+## Share thumbnails
+
+Each post can have its own link-preview image (Facebook, LinkedIn, X, WhatsApp…). In Writer, use
+**Share thumbnail** → *Upload image* or *Use image from post*. Writer crops it to 1200 × 630, saves it as
+`static/img/share/<date>-<slug>-<id>.jpg` and adds `image: "/img/share/…"` to the post's front matter.
+You can also set `image:` by hand (and optionally `image_alt:`). Posts without one use `/img/brand/og.png`.
+Facebook caches previews: after changing a thumbnail on an already-shared post, re-scrape the URL at
+https://developers.facebook.com/tools/debug/.

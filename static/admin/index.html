@@ -56,6 +56,30 @@
           <span class="w-label">Description <span class="w-count" id="desc-count">0/200</span></span>
           <textarea id="f-description" rows="2" maxlength="300" placeholder="One or two sentences shown in lists, search results and link previews."></textarea>
         </label>
+        <section class="w-thumb" aria-labelledby="thumb-label">
+          <span class="w-label" id="thumb-label">Share thumbnail <span class="w-count" id="thumb-note">Site default</span></span>
+          <div class="w-card" aria-label="How the link looks when shared">
+            <div class="w-card__img"><img id="thumb-img" src="/img/brand/og.png" alt=""><span class="w-card__badge" id="thumb-badge">Default</span></div>
+            <div class="w-card__text">
+              <span class="w-card__host">mehedieh.github.io</span>
+              <strong id="card-title">Untitled post</strong>
+              <span id="card-desc"></span>
+            </div>
+          </div>
+          <div class="w-thumb__actions">
+            <label class="btn btn--ghost btn--small w-filebtn">Upload image<input type="file" id="f-thumb" accept="image/png,image/jpeg,image/webp" hidden></label>
+            <button class="btn btn--ghost btn--small" type="button" id="thumb-from-post">Use image from post</button>
+            <label class="w-thumb__pos"><span class="visually-hidden">Crop position</span>
+              <select id="f-thumb-pos" disabled>
+                <option value="start">Crop: top / left</option>
+                <option value="center" selected>Crop: center</option>
+                <option value="end">Crop: bottom / right</option>
+              </select>
+            </label>
+            <button class="btn btn--ghost btn--small w-danger-text" type="button" id="thumb-remove" hidden>Remove</button>
+          </div>
+          <p class="muted w-small">Shown when you share the post on Facebook, LinkedIn, X, WhatsApp or Messenger. The image is cropped to 1200 × 630. Without one, the site's default card is used.</p>
+        </section>
         <div class="w-meta">
           <label><span class="w-label">Category</span>
             <select id="f-category">

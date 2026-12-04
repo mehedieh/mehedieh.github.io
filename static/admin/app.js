@@ -11,7 +11,7 @@
     cybersecurity: "Cybersecurity", software: "Software Engineering", physics: "Physics",
     notes: "Academic Notes", technology: "Technology", reflections: "Personal Reflections",
   };
-  const KNOWN_KEYS = ["title", "date", "category", "description", "draft", "slug"];
+  const KNOWN_KEYS = ["title", "date", "category", "description", "draft", "slug", "image"];
   const DRAFT_KEY = "writer:draft";
   const SETTINGS_KEY = "writer:github";
 
@@ -21,7 +21,11 @@
   };
   const status = $("#status");
   const pending = new Map(); // site URL (/img/posts/x.png) → { path, file, blobUrl }
-  let state = { slugTouched: false, sourcePath: null, extra: {}, originalSlug: null };
+  const noThumb = () => ({ url: "", data: "", pos: "center" });
+  /* thumb.url = image already on the site; thumb.data = new JPEG (data URL) waiting to upload.
+     thumbOrig = the thumbnail the published post had, so a replaced one can be deleted. */
+  let state = { slugTouched: false, sourcePath: null, extra: {}, originalSlug: null, thumb: noThumb(), thumbOrig: "" };
+  let thumbSrc = null; // original picked image (memory only), used to re-crop
   let postsCache = null;
 
   /* ───────────── utilities ───────────── */
@@ -82,10 +86,11 @@
     }
     return body + "\n";
   }
-  function composeFile() {
+  function composeFile(imageUrl = state.thumb.url) {
     const q = (s) => JSON.stringify(s); // JSON strings are valid YAML double-quoted scalars
     let fm = `---\ntitle: ${q(f.title.value.trim())}\ndate: ${f.date.value}\ncategory: ${f.category.value}\n`;
     fm += `description: ${q(f.description.value.trim().replace(/\s+/g, " "))}\n`;
+    if (imageUrl) fm += `image: ${q(imageUrl)}\n`;
     if (f.draft.checked) fm += "draft: true\n";
     const extra = { ...state.extra };
     if (state.originalSlug && state.originalSlug !== f.slug.value) {
@@ -159,8 +164,10 @@
     f.title.value = d.title || ""; f.description.value = d.description || ""; f.category.value = d.category || "cybersecurity";
     f.date.value = d.date || today(); f.slug.value = d.slug || ""; f.draft.checked = !!d.draft; f.original.value = d.original || "";
     f.body.value = d.body || "";
-    state = { slugTouched: !!d.slugTouched, sourcePath: d.sourcePath || null, extra: d.extra || {}, originalSlug: d.originalSlug || null };
-    refreshMeta(); autoGrow();
+    state = { slugTouched: !!d.slugTouched, sourcePath: d.sourcePath || null, extra: d.extra || {}, originalSlug: d.originalSlug || null,
+      thumb: { ...noThumb(), ...(d.thumb || {}) }, thumbOrig: d.thumbOrig || "" };
+    thumbSrc = null;
+    refreshMeta(); autoGrow(); renderThumb();
   }
   const saveLocal = debounce(() => { store.set(DRAFT_KEY, snapshot()); setStatus(state.sourcePath ? "Editing published post — changes saved on this device" : "Draft saved on this device"); }, 400);
 
@@ -172,6 +179,8 @@
     $("#desc-count").textContent = `${dl}/200`;
     $("#desc-count").classList.toggle("is-over", dl > 200);
     $("#file-path").textContent = f.date.value && f.slug.value ? filePath() : "content/posts/…";
+    $("#card-title").textContent = f.title.value.trim() || "Untitled post";
+    $("#card-desc").textContent = f.description.value.trim();
   }
   function autoGrow() { f.title.style.height = "auto"; f.title.style.height = f.title.scrollHeight + "px"; }
 
@@ -221,6 +230,84 @@
     insertBlock(`![Describe the image for screen readers](${url})`);
     setStatus(`Image added — it uploads when you publish`, "ok");
   });
+
+  /* ───────────── share thumbnail ─────────────
+     Any picked image is cropped to 1200×630 (the size Facebook, LinkedIn and X
+     expect) and re-encoded as JPEG in the browser, so uploads stay small. */
+  const THUMB_W = 1200, THUMB_H = 630;
+  const thumbBox = $(".w-thumb");
+  function renderThumb() {
+    const t = state.thumb, custom = !!(t.data || t.url);
+    $("#thumb-img").src = t.data || t.preview || t.url || "/img/brand/og.png";
+    $(".w-card__img").classList.toggle("is-default", !custom);
+    $("#thumb-badge").hidden = custom && !t.data;
+    $("#thumb-badge").textContent = t.data ? "Uploads when you publish" : "Default";
+    $("#thumb-note").textContent = t.data ? "New · 1200 × 630" : t.url ? "Custom" : "Site default";
+    $("#thumb-remove").hidden = !custom;
+    $("#f-thumb-pos").disabled = !thumbSrc;
+    $("#f-thumb-pos").value = t.pos || "center";
+  }
+  async function decodeImage(blob) {
+    if (window.createImageBitmap) { try { return await createImageBitmap(blob); } catch {} }
+    const url = URL.createObjectURL(blob);
+    try {
+      const img = new Image(); img.src = url; await img.decode(); return img;
+    } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+  }
+  async function cropThumb(blob, pos) {
+    const img = await decodeImage(blob);
+    const w = img.width, h = img.height;
+    if (!w || !h) throw new Error("That image couldn't be read.");
+    const scale = Math.max(THUMB_W / w, THUMB_H / h), sw = THUMB_W / scale, sh = THUMB_H / scale;
+    const at = (slack) => (pos === "start" ? 0 : pos === "end" ? slack : slack / 2);
+    const c = document.createElement("canvas"); c.width = THUMB_W; c.height = THUMB_H;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, THUMB_W, THUMB_H); // transparent PNGs get a white background
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, at(w - sw), at(h - sh), sw, sh, 0, 0, THUMB_W, THUMB_H);
+    img.close?.();
+    let q = 0.86, data = c.toDataURL("image/jpeg", q);
+    while (data.length > 700000 && q > 0.5) { q -= 0.08; data = c.toDataURL("image/jpeg", q); } // keep it well under 500 KB
+    return { data, small: w < 600 };
+  }
+  async function useThumb(blob, label) {
+    if (!/^image\/(png|jpeg|webp|gif)$/.test(blob.type || "")) { setStatus("Use a JPG, PNG or WebP image for the thumbnail.", "error"); return; }
+    if (blob.size > 15 * 1024 * 1024) { setStatus("That image is over 15 MB — pick a smaller one.", "error"); return; }
+    thumbBox.classList.add("is-busy");
+    try {
+      thumbSrc = blob;
+      const pos = "center", { data, small } = await cropThumb(blob, pos);
+      state.thumb = { url: "", data, pos };
+      renderThumb(); saveLocal();
+      setStatus(small ? "Thumbnail set — but the image is small and may look blurry when shared." : `Thumbnail set from ${label} — it uploads when you publish`, small ? "error" : "ok");
+    } catch (err) { thumbSrc = null; setStatus(err.message || "That image couldn't be read.", "error"); }
+    finally { thumbBox.classList.remove("is-busy"); }
+  }
+  $("#f-thumb").addEventListener("change", (e) => { const file = e.target.files[0]; e.target.value = ""; if (file) useThumb(file, "your upload"); });
+  $("#f-thumb-pos").addEventListener("change", async (e) => {
+    if (!thumbSrc) return;
+    thumbBox.classList.add("is-busy");
+    try { const { data } = await cropThumb(thumbSrc, e.target.value); state.thumb = { url: "", data, pos: e.target.value }; renderThumb(); saveLocal(); }
+    catch (err) { setStatus(err.message, "error"); }
+    finally { thumbBox.classList.remove("is-busy"); }
+  });
+  $("#thumb-from-post").addEventListener("click", async () => {
+    const m = f.body.value.match(/!\[[^\]]*\]\(\s*<?([^)\s>]+)/);
+    if (!m) { setStatus("There's no image in the post yet. Add one with the Image button, or upload a thumbnail.", "error"); return; }
+    const url = m[1];
+    if (pending.has(url)) { useThumb(pending.get(url).file, "the post's first image"); return; }
+    if (!url.startsWith("/")) { setStatus("That image is hosted on another site — download it and use Upload image instead.", "error"); return; }
+    try {
+      const r = await fetch(url, { cache: "no-store" });
+      if (!r.ok) throw new Error();
+      useThumb(await r.blob(), "the post's first image");
+    } catch { setStatus("Couldn't load the post's first image. Upload it as a thumbnail instead.", "error"); }
+  });
+  $("#thumb-remove").addEventListener("click", () => {
+    state.thumb = noThumb(); thumbSrc = null; renderThumb(); saveLocal();
+    setStatus("Thumbnail removed — the site's default card will be used", "ok");
+  });
+  const dataUrlToB64 = (d) => d.slice(d.indexOf(",") + 1);
 
   /* ───────────── field wiring ───────────── */
   f.title.addEventListener("input", () => { autoGrow(); if (!state.slugTouched && !state.sourcePath) f.slug.value = slugify(f.title.value); });
@@ -484,8 +571,10 @@
       const slug = fm.slug || (nm ? nm[2] : "");
       const extra = {}; Object.keys(fm).forEach((k) => { if (!KNOWN_KEYS.includes(k)) extra[k] = fm[k]; });
       pending.clear();
+      const image = typeof fm.image === "string" ? fm.image.trim() : "";
       load({ title: fm.title || "", description: fm.description || "", category: fm.category || "notes", date, slug,
-        draft: !!fm.draft, original: "", body, slugTouched: true, sourcePath: path, extra, originalSlug: slug });
+        draft: !!fm.draft, original: "", body, slugTouched: true, sourcePath: path, extra, originalSlug: slug,
+        thumb: { url: image, data: "", pos: "center" }, thumbOrig: image });
       store.set(DRAFT_KEY, snapshot());
       openDrawer(false); setStatus(`Editing ${path.split("/").pop()}`, "ok"); livePreview();
     } catch (err) { setStatus(err.message, "error"); }
@@ -523,6 +612,7 @@
     row(dl, "URL", f.draft.checked ? "Not visible (draft)" : `${SITE_ORIGIN}/writing/${f.slug.value}/`, true);
     const imgs = [...pending.entries()].filter(([u, img]) => !img.uploaded && f.body.value.includes(u));
     if (imgs.length) row(dl, "Images", `${imgs.length} to upload`);
+    row(dl, "Thumbnail", state.thumb.data ? "New image (1200 × 630)" : state.thumb.url ? "Unchanged" : "Site default");
     $("#publish-title").textContent = state.sourcePath ? "Update this post?" : f.draft.checked ? "Save draft to GitHub?" : "Publish this post?";
     $("#publish-progress").hidden = true; $("#publish-actions").hidden = false; $("#publish-confirm").hidden = false;
     pd.querySelector("[data-close]").textContent = "Cancel";
@@ -562,7 +652,18 @@
         const blob = await gh("/{repo}/git/blobs", { method: "POST", body: { content: await fileToB64(img.file), encoding: "base64" } });
         tree.push({ path: img.path, mode: "100644", type: "blob", sha: blob.sha });
       }
-      const md = await gh("/{repo}/git/blobs", { method: "POST", body: { content: utf8ToB64(composeFile()), encoding: "base64" } });
+      // Share thumbnail: a new file name each time, so Facebook & co. don't show a cached old picture.
+      let thumbUrl = state.thumb.url;
+      if (state.thumb.data) {
+        thumbUrl = `/img/share/${f.date.value}-${f.slug.value}-${Date.now().toString(36)}.jpg`;
+        const tb = await gh("/{repo}/git/blobs", { method: "POST", body: { content: dataUrlToB64(state.thumb.data), encoding: "base64" } });
+        tree.push({ path: "static" + thumbUrl, mode: "100644", type: "blob", sha: tb.sha });
+      }
+      const old = state.thumbOrig;
+      if (old && old !== thumbUrl && old.startsWith("/img/share/")) {
+        try { await gh(`/{repo}/contents/static${old}?ref=${encodeURIComponent(s.branch)}`); tree.push({ path: "static" + old, mode: "100644", type: "blob", sha: null }); } catch {}
+      }
+      const md = await gh("/{repo}/git/blobs", { method: "POST", body: { content: utf8ToB64(composeFile(thumbUrl)), encoding: "base64" } });
       tree.push({ path, mode: "100644", type: "blob", sha: md.sha });
       if (state.sourcePath && state.sourcePath !== path) tree.push({ path: state.sourcePath, mode: "100644", type: "blob", sha: null });
       const newTree = await gh("/{repo}/git/trees", { method: "POST", body: { base_tree: base.tree.sha, tree } });
@@ -574,6 +675,10 @@
       // From here the post is safely on GitHub.
       imgs.forEach(([, img]) => { img.uploaded = true; }); // keep local previews until the site has them
       state.sourcePath = path; state.originalSlug = f.slug.value; postsCache = null;
+      // Keep showing the local copy until the site has rebuilt with the new file.
+      if (state.thumb.data) state.thumb = { url: thumbUrl, data: "", pos: state.thumb.pos, preview: state.thumb.data };
+      state.thumbOrig = thumbUrl;
+      renderThumb();
       store.set(DRAFT_KEY, snapshot());
       setStatus(`Committed ${path.split("/").pop()}`, "ok");
     } catch (err) {

@@ -206,6 +206,8 @@ class Post:
     has_math: bool
     legacy_urls: list = field(default_factory=list)
     updated: dt.date | None = None
+    image: str = ""       # share thumbnail (og:image), e.g. /img/share/2026-12-04-slug.jpg
+    image_alt: str = ""
 
     @property
     def url(self) -> str:
@@ -228,11 +230,15 @@ def load_posts(site: dict) -> list[Post]:
             raise SystemExit(f"{path.name}: unknown category {fm['category']!r}")
         rendered, toc, has_math = render_markdown(body)
         date = fm["date"] if isinstance(fm["date"], dt.date) else dt.date.fromisoformat(str(fm["date"]))
+        image = str(fm.get("image") or "").strip()
+        if image.startswith("/") and not (STATIC / image.lstrip("/")).exists():
+            print(f"warning: {path.name}: thumbnail {image} not found; using the default card", file=sys.stderr)
+            image = ""
         posts.append(Post(
             slug=slug, title=fm["title"], date=date, category=fm["category"],
             description=fm.get("description", ""), html=rendered, text=strip_tags(rendered),
             toc=flatten_toc(toc), has_math=has_math, legacy_urls=fm.get("legacy_urls", []),
-            updated=fm.get("updated"),
+            updated=fm.get("updated"), image=image, image_alt=str(fm.get("image_alt") or ""),
         ))
     posts.sort(key=lambda p: p.date, reverse=True)
     return posts
@@ -390,6 +396,7 @@ class Builder:
         self.env.filters["date_long"] = lambda d: f"{d:%B} {d.day}, {d.year}"
         self.env.filters["date_short"] = lambda d: f"{d:%b} {d.day}, {d.year}"
         self.env.filters["absurl"] = lambda u: self.site["url"] + u if u.startswith("/") else u
+        self.env.filters["img_size"] = lambda u: image_size(u) if u else None
         self.env.filters["is_external"] = lambda u: bool(re.match(r"https?://", u or ""))
         self.env.globals.update(site=self.site, cat_names=self.cat_names, project_art=project_art,
                                 css_version=self.asset_version("css/main.css"),
@@ -471,7 +478,8 @@ class Builder:
                         newer=self.posts[i - 1] if i > 0 else None,
                         older=self.posts[i + 1] if i + 1 < len(self.posts) else None,
                         has_math=post.has_math, description=post.description,
-                        lastmod=post.updated or post.date, og_type="article", nav="writing")
+                        lastmod=post.updated or post.date, og_type="article", nav="writing",
+                        og_image=post.image, og_image_alt=post.image_alt or post.title)
         self.render("contact.html", "/contact/", title="Contact",
                     description="How to reach Md. Mehedi Hasan Shanto: email, GitHub and LinkedIn.")
         self.render("offline.html", "/offline/", title="Offline", sitemap=False, noindex=True,
@@ -499,18 +507,15 @@ class Builder:
             assets += sorted("/" + p.relative_to(OUT).as_posix() for p in (OUT / folder).glob("*") if p.suffix in {".woff", ".woff2", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".gif"})
         h = hashlib.sha1()
         for p in sorted(OUT.rglob("*")):
-            if p.is_file() and p.name != "sw.js" and "admin" not in p.parts and "push" not in p.parts:
+            if p.is_file() and p.name != "sw.js" and "admin" not in p.parts:
                 h.update(str(p.relative_to(OUT)).encode()); h.update(p.read_bytes())
         h.update(json.dumps([pages, assets]).encode())
         js = self.env.get_template("sw.js").render(version=h.hexdigest()[:12], pages=pages, assets=assets)
         (OUT / "sw.js").write_text(js, encoding="utf-8")
 
     def version_admin_assets(self) -> None:
-        """Add ?v=<hash> to Writer's and GitPocket's CSS/JS so browsers never mix old and new files."""
-        for app in ("admin", "push"):
-            self._version_assets(OUT / app / "index.html")
-
-    def _version_assets(self, page: Path) -> None:
+        """Add ?v=<hash> to Writer's CSS/JS so browsers never mix old and new files."""
+        page = OUT / "admin" / "index.html"
         if not page.exists():
             return
         html_text = page.read_text(encoding="utf-8")
@@ -520,7 +525,7 @@ class Builder:
             src = STATIC / rel.lstrip("/")
             return f'{m.group(1)}="{rel}?v={self.asset_version(rel.lstrip("/"))}"' if src.exists() else m.group(0)
 
-        html_text = re.sub(r'(src|href)="(/(?:admin|push|css|katex|js)/[^"?]+\.(?:js|css))"', stamp, html_text)
+        html_text = re.sub(r'(src|href)="(/(?:admin|css|katex|js)/[^"?]+\.(?:js|css))"', stamp, html_text)
         page.write_text(html_text, encoding="utf-8")
 
     # Old Jekyll URLs keep working.
@@ -554,7 +559,7 @@ class Builder:
         (OUT / "sitemap.xml").write_text(
             '<?xml version="1.0" encoding="UTF-8"?>\n'
             f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n', encoding="utf-8")
-        (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /push/\n\nSitemap: {url}/sitemap.xml\n", encoding="utf-8")
+        (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /admin/\n\nSitemap: {url}/sitemap.xml\n", encoding="utf-8")
 
         index = [{"t": p.title, "u": p.url, "c": p.category, "d": p.description,
                   "x": p.text[:6000]} for p in self.posts]

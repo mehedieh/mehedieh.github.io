@@ -5,7 +5,7 @@
     "datePublished": post.date.isoformat(), "dateModified": (post.updated or post.date) | string,
     "mainEntityOfPage": site.url ~ post.url, "url": site.url ~ post.url, "inLanguage": "en",
     "articleSection": cat_names[post.category], "wordCount": post.text.split() | length,
-    "image": site.url ~ "/img/brand/og.png",
+    "image": (post.image or "/img/brand/og.png") | absurl,
     "author": {"@type": "Person", "@id": site.url ~ "/#person", "name": site.author.name, "url": site.url ~ "/about/"}} | tojson }}
 </script>
 {% endblock %}
