@@ -149,6 +149,19 @@ projects:
     license: "MIT"
     hue: 162
     motif: ledger
+  - slug: ventory-pro
+    name: "Ventory Pro"
+    featured: false
+    detail: true
+    kind: "Android app"
+    category: android
+    summary: "Offline-first inventory, sales and profit tracking for small businesses, with weighted-average costing, PDF/CSV reports, Google Drive backup and signed, device-bound Premium licenses."
+    stack: ["Kotlin", "Jetpack Compose", "Hilt", "Room", "DataStore", "Tink"]
+    repo: "https://github.com/mehedieh/Ventory-Pro"
+    demo: "/Ventry-Pro/"
+    demo_label: "Visit the app homepage"
+    hue: 252
+    motif: ledger
   - slug: bd-railway-helper
     name: "BD Railway Helper"
     featured: true
